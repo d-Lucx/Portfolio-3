@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="BEJ favicon"><rect width="64" height="64" rx="13" fill="#102b23"/><path d="M24 16H52V34C52 47 45 54 32 54H10L16 43H31C38 43 41 39 41 32V27H18Z" fill="#cffc87" transform="translate(3 -3) skewX(-6)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="BEJ favicon">
+  <rect width="64" height="64" rx="13" fill="#102b23"/>
+  <g transform="translate(1 16) scale(.185 .225) matrix(1 0 -.133 1 19 0)">
+    <path d="M9 9H82C103 9 115 19 115 35C115 46 109 53 101 57C112 62 118 69 118 81C118 96 107 104 85 104H9ZM34 29V48H79C87 48 91 44 91 38C91 32 87 29 79 29ZM34 66V84H82C89 84 94 81 94 75C94 69 90 66 82 66Z" fill-rule="evenodd" fill="#f5f4ea"/>
+    <path d="M129 9H216L204 29H154V46H198L187 65H154V84H213L201 104H129Z" fill="#f5f4ea"/>
+    <path d="M225 9H310V72C310 110 288 132 250 132H151L162 111H245C272 111 285 98 285 72V29H213Z" fill="#cffc87"/>
+  </g>
+</svg>

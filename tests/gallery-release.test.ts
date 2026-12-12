@@ -16,7 +16,7 @@ test('gallery displays the approved set and references only local image assets',
   assert.doesNotMatch(galleryHtml, /127\.0\.0\.1|chatgpt\.site|DESIGN PREVIEW/);
 });
 
-test('header and browser icon use the approved BEJ J-Hook artwork', () => {
+test('header and browser icon both show the full BEJ wordmark', () => {
   assert.match(galleryHtml, /class="brand"><img class="mark" src="\/brand\/bej-wordmark\.svg" alt=""[^>]*><span>Rene Christian<\/span>/);
   const wordmark = readFileSync(new URL('../public/brand/bej-wordmark.svg', import.meta.url), 'utf8');
   assert.match(wordmark, /aria-label="BEJ"/);
@@ -25,6 +25,9 @@ test('header and browser icon use the approved BEJ J-Hook artwork', () => {
   assert.match(icon, /aria-label="BEJ favicon"/);
   assert.match(icon, /fill="#cffc87"/);
   assert.doesNotMatch(icon, /<text\b/);
+  const paths = (svg: string) => [...svg.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d);
+  assert.equal(paths(wordmark).length, 3);
+  assert.deepEqual(paths(icon), paths(wordmark));
 });
 
 test('demo and source controls open safely in a new tab', () => {
