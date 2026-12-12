@@ -1,5 +1,7 @@
 # Rene Christian — Portfolio 3
 
+The homepage uses the Fieldwork project gallery. Its curated catalog lives in `content/gallery/`; regenerate the checked-in markup with `npm run gallery` after editing it. GitHub contributions are available at `/activity`.
+
 Single-page portfolio for a Computer Engineering student focused on AI Automation. Next.js App Router, React, TypeScript and custom CSS. The user deployed it to https://rcbej.vercel.app; source updates are pushed to `main` as authorized. Vercel's Git integration controls subsequent deployments.
 
 `vercel.json` explicitly selects Vercel's Next.js framework adapter. This overrides an unset/Other project preset so Vercel packages the Next.js routes and server contribution endpoint rather than treating the repository as a generic static project.

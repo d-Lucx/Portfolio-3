@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import './globals.css';
+import './gallery.css';
 import { siteOrigin } from '../lib/site-url';
 
 const origin = siteOrigin(process.env.SITE_URL);
@@ -15,5 +15,5 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: '#f5f5ef' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-type="software" data-radius="soft"><body>{children}</body></html>;
+  return <html lang="en" data-type="software" data-radius="soft"><body id="top">{children}</body></html>;
 }

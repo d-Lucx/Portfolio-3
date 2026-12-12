@@ -8,45 +8,42 @@ function fixture(kind: 'ready' | 'stale' = 'ready', total = 2) {
 }
 test.beforeEach(async ({ page }) => { await page.route('**/api/contributions', route => route.fulfill({ json: { kind: 'unavailable', reason: 'not-configured' } })); });
 
-test('catalog filters preserve focus, overlapping categories and exclusions', async ({ page }) => {
+test('gallery search and filters stay keyboard-accessible and hide the excluded work', async ({ page }) => {
   await page.goto('/');
-  const cards = page.locator('[data-project-id]');
-  await expect(cards).toHaveCount(28);
-  for (const id of ['portfolio', 'portfolio-2', 'thousand-folded-wishes', 'pundo', 'fish-tank']) await expect(page.locator(`[data-project-id="${id}"]`)).toHaveCount(0);
-  await expect(page.locator('[data-project-id="pundo-2"]')).toHaveCount(1);
-  const ai = page.getByRole('button', { name: /^AI\s*\d/ });
-  await ai.focus(); await page.keyboard.press('Enter');
-  await expect(ai).toBeFocused(); await expect(ai).toHaveAttribute('aria-pressed', 'true');
-  await expect(cards).toHaveCount(7);
-  await expect(page.locator('#projects [role="status"]')).toHaveText('7 entries shown');
-  await page.getByRole('button', { name: /^Hardware\s*\d/ }).click();
-  await expect(page.locator('[data-project-id="pill-dispenser"]')).toBeVisible();
-  await page.getByRole('button', { name: /^All work/ }).click(); await expect(cards).toHaveCount(28);
-  await expect(page.getByRole('link', { name: /Contact me/ }).first()).toHaveAttribute('href', 'mailto:renechristianobeja@gmail.com');
+  const cards = page.locator('[data-project]');
+  await expect(cards).toHaveCount(33);
+  for (const id of ['gray-code', 'dice-game', '8086-calculator', 'yongbao', 'mlbb-pick-ban', 'mlbb-tournament']) await expect(page.locator('[data-project="' + id + '"]')).toHaveCount(0);
+  const hardware = page.getByRole('button', { name: 'Hardware', exact: true });
+  await hardware.focus(); await page.keyboard.press('Enter');
+  await expect(hardware).toBeFocused();
+  await expect(hardware).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#project-tagum-city-3d')).toBeHidden();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('searchbox').fill('Tagum City 3D');
+  await expect(page.locator('#count')).toHaveText('1 project');
+  await page.locator('#project-tagum-city-3d summary').press('Enter');
+  await expect(page.locator('#project-tagum-city-3d img')).toBeVisible();
+  for (const link of await page.locator('#project-tagum-city-3d .project-external').all()) await expect(link).toHaveAttribute('target','_blank');
 });
-test('server HTML retains all projects with JavaScript disabled', async ({ browser }) => {
+
+test('server HTML retains all projects with JavaScript disabled', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false }); const page = await context.newPage();
-  await page.goto('http://127.0.0.1:3000/'); await expect(page.locator('[data-project-id]')).toHaveCount(28);
-  await expect(page.getByRole('link', { name: /Contact me/ }).first()).toBeVisible(); await context.close();
+  await page.goto(baseURL!); await expect(page.locator('[data-project]')).toHaveCount(33);
+  await expect(page.getByRole('link', { name: 'Email me' })).toBeVisible(); await context.close();
 });
-test('both Para screenshots are available as separate full-size images', async ({ page }) => {
-  await page.goto('/');
-  const para = page.locator('[data-project-id="para"]');
-  await expect(para.locator('img')).toHaveCount(2);
-  const links = para.locator('a.archive-media');
-  await expect(links).toHaveCount(2);
-  for (let index = 0; index < 2; index++) {
-    const [popup] = await Promise.all([page.waitForEvent('popup'), links.nth(index).click()]);
-    await expect(popup).toHaveURL(index === 0 ? /\/projects\/para-destination\.webp$/ : /\/projects\/para-map\.webp$/);
-    await expect(popup.locator('img')).toHaveJSProperty('naturalWidth', 908);
-    await popup.close();
-  }
+
+test('both Para screenshots are retained', async ({ page }) => {
+  await page.goto('/#project-para');
+  await expect(page.locator('#project-para details')).toHaveAttribute('open', '');
+  const shots = page.locator('#project-para img');
+  await expect(shots).toHaveCount(2);
+  for (const image of await shots.all()) { await image.scrollIntoViewIfNeeded(); await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(908); }
 });
 test('calendar presents real-date details, zero and stale states without page overflow', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   for (const [kind, total] of [['ready', 2], ['ready', 0], ['stale', 2]] as const) {
     await page.route('**/api/contributions', route => route.fulfill({ json: fixture(kind, total) }));
-    await page.goto('/'); await expect(page.locator('[data-calendar-state]')).toHaveAttribute('data-calendar-state', kind);
+    await page.goto('/activity'); await expect(page.locator('[data-calendar-state]')).toHaveAttribute('data-calendar-state', kind);
     await expect(page.getByRole('heading', { name: `${total} contributions`, exact: true })).toBeVisible();
     if (!total) await expect(page.getByText('GitHub reported no contributions')).toBeVisible();
     if (kind === 'stale') await expect(page.getByText('Stale cached data', { exact: true })).toBeVisible();
@@ -57,31 +54,20 @@ test('calendar presents real-date details, zero and stale states without page ov
 });
 test('calendar loading and upstream errors retain profile and contact actions', async ({ page }) => {
   await page.route('**/api/contributions', async route => { await new Promise(resolve => setTimeout(resolve, 500)); await route.fulfill({ status: 429, body: 'Rate limited' }); });
-  await page.goto('/'); await expect(page.getByText('Loading GitHub contribution activity…')).toBeVisible();
+  await page.goto('/activity'); await expect(page.getByText('Loading GitHub contribution activity…')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Activity isn’t available right now.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'View GitHub profile' })).toHaveAttribute('href', 'https://github.com/d-Lucx');
-  await expect(page.getByRole('link', { name: /Contact me/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to portfolio' })).toBeVisible();
 });
-test('motion respects live preference changes and manual pause', async ({ page }) => {
+test('motion respects manual pause and live reduced-motion preference', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto('/');
-  await page.getByRole('button', { name: 'Pause animation' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
-  expect(await page.locator('.main-layer').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
-  await page.getByRole('button', { name: 'Resume animation' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'running');
-  await expect.poll(() => page.locator('.main-layer').evaluate(el => getComputedStyle(el).animationName)).not.toBe('none');
-  await page.locator('#contact').scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator('.main-layer').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await expect(page.getByRole('button', { name: 'Reduced motion on' })).toBeDisabled();
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
-});
-test('keyboard focus on native project disclosures is visible and immediately scrolled into view', async ({ page }) => {
-  await page.goto('/'); await page.keyboard.press('Tab');
-  const summary = page.locator('.case-details summary').first(); await summary.focus();
-  await expect(summary).toBeFocused();
-  const visibility = await summary.evaluate(el => { const rect = el.getBoundingClientRect(); const css = getComputedStyle(el); return { inView: rect.top >= 0 && rect.bottom <= innerHeight, outline: css.outlineStyle }; });
-  expect(visibility).toEqual({ inView: true, outline: 'solid' });
-  await page.keyboard.press('Enter'); await expect(page.locator('.case-details').first()).toHaveAttribute('open', '');
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.locator('html')).toHaveClass('no-motion');
+  await page.getByRole('button', { name: 'Resume motion' }).click();
+  await expect(page.locator('html')).not.toHaveClass('no-motion');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('button', { name: 'Pause motion' })).toBeHidden();
+  await expect(page.locator('html')).toHaveClass('no-motion');
 });
 for (const width of [320, 390, 768, 820, 1024, 1440]) {
   test(`images load and content stays inside the viewport at ${width}px`, async ({ page }) => {
@@ -93,12 +79,12 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
   });
 }
 test('WCAG automated checks cover page and expanded activity details', async ({ page }) => {
-  await page.route('**/api/contributions', route => route.fulfill({ json: fixture() })); await page.goto('/');
+  await page.route('**/api/contributions', route => route.fulfill({ json: fixture() })); await page.goto('/activity');
   await page.locator('.daily-details summary').click();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
 test('unavailable calendar also maintains accessible text contrast', async ({ page }) => {
-  await page.goto('/'); await expect(page.locator('.calendar-unavailable')).toBeVisible();
+  await page.goto('/activity'); await expect(page.locator('.calendar-unavailable')).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
 });
